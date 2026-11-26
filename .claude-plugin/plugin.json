@@ -1,7 +1,7 @@
 {
   "name": "ai-governance",
   "displayName": "AI Governance",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Guardrails and audit for Claude Code: blocks access to secret files, destructive SQL, dangerous shell commands and data exfiltration, catches secrets pasted into prompts, scans repositories for hard-coded credentials, and keeps a value-free audit trail. Runs locally, no service required.",
   "author": {
     "name": "Alexweb97",

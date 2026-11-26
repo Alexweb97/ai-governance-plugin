@@ -3,6 +3,17 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-11-26
+
+### Added
+- Refusal and warning messages in English by default; French available with `CLAUDE_GOV_LANG=fr`.
+- README section mapping the plugin's controls to GDPR and EU AI Act obligations.
+
+### Changed
+- Repository scan: catches prefixed credentials (`DB_PASSWORD = "…"`) and no longer reports code references
+  (`token = fetch()`, `{VAR}`, `os.environ`) as hard-coded credentials.
+- Core synced with ai-governance.
+
 ## [0.1.0] — 2026-11-26
 
 First public release.

@@ -31,6 +31,7 @@ governance stack for Claude Code that adds reversible pseudonymization, an admin
 - [Installation](#installation)
 - [Skills](#skills)
 - [What is protected](#what-is-protected)
+- [GDPR & EU AI Act](#gdpr--eu-ai-act)
 - [Plugin or full stack?](#plugin-or-full-stack)
 - [Enterprise deployment](#enterprise-deployment)
 - [PII_LOCATION_f38f9564)
@@ -107,6 +108,29 @@ To try it without installing, clone this repository and run `claude --plugin-dir
 Command rules are anchored to command position, so `git commit -m "fix nc"` does not trigger the raw-network rule.
 If a hook crashes or the policy cannot be read, the action is **denied** (fail-closed).
 
+## GDPR & EU AI Act
+
+This plugin gives EU teams technical controls that support their GDPR and AI Act obligations when an AI agent
+works on their code and data. It does not make an organization compliant on its own.
+
+| Obligation | What the plugin does |
+|---|---|
+| **Data minimisation** (GDPR Art. 5(1)(c)) | Secret files and personal-data tables stay out of the conversation unless you approve; secrets, card and social security numbers pasted into a prompt are blocked before sending |
+| **Security of processing** (GDPR Art. 32) | Credentials are never read, exfiltration channels are blocked, the guardrails fail closed |
+| **Data protection by design and by default** (GDPR Art. 25) | Protection is active as soon as the plugin is installed, without configuration |
+| **Accountability** (GDPR Art. 5(2)) | Audit trail of every decision, with types and fingerprints only — the log itself holds no personal data |
+| **Human oversight** (AI Act principle, Art. 14) | Impactful actions (`git push`, `terraform apply`, production deployments, queries on personal data) wait for explicit human approval |
+| **Record-keeping** (AI Act principle, Art. 12 and 26(6)) | Timestamped, structured JSONL log of prompts (fingerprint only), tool calls and decisions, ready for your log pipeline |
+| **AI literacy** (AI Act Art. 4) | `/ai-governance:explain` tells users *why* an action is unsafe and what the compliant alternative is |
+
+What the plugin does **not** do: it does not pseudonymize content that Claude is allowed to read (source code, logs,
+query results), so that content reaches the model provider as is. If you need GDPR **pseudonymization** (Art. 4(5)),
+or to keep confidential data within the EU with a trusted model, use the
+[full AI Governance stack](https://github.com/Alexweb97/ai-governance#gdpr--eu-ai-act).
+
+> **Not legal advice.** A legal basis, a record of processing activities, a data processing agreement with your model
+> provider and, where required, a DPIA remain your organization's responsibility.
+
 ## Plugin or full stack?
 
 | | Plugin (this repository) | [Full stack](https://github.com/Alexweb97/ai-governance) |
@@ -149,6 +173,7 @@ The plugin works without configuration. To adapt it, set these environment varia
 |---|---|---|
 | `CLAUDE_GOV_POLICY` | `lib/policy.json` in the plugin | PII_PERSON_908d10fc file. Copy the shipped one, edit it, point this variable to it |
 | `CLAUDE_GOV_AUDIT_LOG` | `audit.jsonl` in the plugin data directory | Audit trail location (e.g. a path collected by your log shipper) |
+| `CLAUDE_GOV_LANG` | `en` | Language of refusal messages: `en` or `fr` |
 | `CLAUDE_GOV_CONFIG_DIR` | `~/.config/claude-governance` | Client dictionary (`terms.json`), declared C3 paths (`c3-paths.json`), settings overrides. Shared with the full stack; Claude is denied access to it |
 
 The client dictionary format is a JSON object of lists, for example `{"CLIENT": ["ACME Corp", "ACME"], "PROJET": ["Project Falcon"]}`.
@@ -169,8 +194,6 @@ The client dictionary format is a JSON object of lists, for example `{"CLIENT": 
 - **Pattern-based.** Rules are regular expressions with path resolution. They stop mistakes and unintended
   agent behavior; a program determined to build paths dynamically can evade them. Treat the plugin as one layer
   of defense, not a sandbox.
-- **Messages in French.** Refusal reasons are currently written in French (Claude explains them in your language).
-  English messages are on the roadmap.
 - **Detection tuned for French formats** (phone numbers, IBAN, NIR, SIRET) in addition to universal ones (email,
   cards, API keys). Add your own patterns in the policy file.
 - **POSIX only.** Hooks run through `sh`; on Windows, use WSL.
@@ -201,7 +224,6 @@ ai-governance-plugin/
 
 ## Roadmap
 
-- English refusal messages (and a language setting)
 - `userConfig` options at install time (audit path, decision for personal-data tables)
 - PII_PERSON_908d10fc presets (strict, standard, permissive)
 - Submission to Anthropic's plugin directory

@@ -50,7 +50,7 @@ def test_manifests_are_consistent():
 
 def test_core_is_synced():
     assert (ROOT / "lib" / "CORE_VERSION").read_text().strip()
-    for f in ("common.py", "guard_tool.py", "guard_prompt.py", "audit.py", "pii.py", "policy.json"):
+    for f in ("common.py", "messages.py", "guard_tool.py", "guard_prompt.py", "audit.py", "pii.py", "policy.json"):
         assert (ROOT / "lib" / f).is_file()
 
 
@@ -149,5 +149,5 @@ def test_status_after_activity(tmp_path):
     hook("guard_tool", {"session_id": "s", "cwd": "/repo", "tool_name": "Read",
                         "tool_input": {"file_path": "/repo/" + ENV_FILE}}, tmp_path)
     report = run_script("skills/status/scripts/status.py", tmp_path)
-    assert "AI Governance — status" in report and "0.1.0" in report
+    assert "AI Governance — status" in report and "0.2.0" in report
     assert "| deny |" in report

@@ -11,12 +11,12 @@ CORE="${1:?usage: $0 <path-to-ai-governance-repo>}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 LIB="$HERE/lib"
 
-for f in hooks/common.py hooks/guard_prompt.py hooks/guard_tool.py hooks/audit.py proxy/app/pii.py policy/policy.json; do
+for f in hooks/common.py hooks/messages.py hooks/guard_prompt.py hooks/guard_tool.py hooks/audit.py proxy/app/pii.py policy/policy.json; do
   [[ -f "$CORE/$f" ]] || { echo "missing in core: $f" >&2; exit 1; }
 done
 
 mkdir -p "$LIB"
-cp "$CORE/hooks/common.py" "$CORE/hooks/guard_prompt.py" "$CORE/hooks/guard_tool.py" "$CORE/hooks/audit.py" "$LIB/"
+cp "$CORE/hooks/common.py" "$CORE/hooks/messages.py" "$CORE/hooks/guard_prompt.py" "$CORE/hooks/guard_tool.py" "$CORE/hooks/audit.py" "$LIB/"
 cp "$CORE/proxy/app/pii.py" "$LIB/pii.py"
 cp "$CORE/policy/policy.json" "$LIB/policy.json"
 
