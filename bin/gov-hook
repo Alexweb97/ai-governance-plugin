@@ -1,0 +1,29 @@
+#!/bin/sh
+# Launcher for the governance hooks: sets plugin defaults, then runs lib/<hook>.py.
+#
+#   gov-hook guard_tool | guard_prompt | audit
+#
+# Defaults can be overridden from the environment:
+#   CLAUDE_GOV_POLICY     policy file      (default: lib/policy.json shipped with the plugin)
+#   CLAUDE_GOV_AUDIT_LOG  audit trail      (default: the plugin data directory)
+#   CLAUDE_GOV_CONFIG_DIR dictionary, settings, C3 paths (default: ~/.config/claude-governance,
+#                         shared with the ai-governance full stack when it is installed)
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HOOK="$1"
+
+case "$HOOK" in
+  guard_tool|guard_prompt|audit) ;;
+  *) echo "[ai-governance] unknown hook: $HOOK" >&2; exit 2 ;;
+esac
+
+if ! command -v python3 >/dev/null 2>&1; then
+  # Fail closed: without Python the guardrails cannot run, so the action is blocked.
+  echo "[ai-governance] python3 (>= 3.9) is required by the governance hooks." >&2
+  exit 2
+fi
+
+export CLAUDE_GOV_POLICY="${CLAUDE_GOV_POLICY:-$ROOT/lib/policy.json}"
+STATE="${CLAUDE_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/ai-governance}"
+export CLAUDE_GOV_AUDIT_LOG="${CLAUDE_GOV_AUDIT_LOG:-$STATE/audit.jsonl}"
+
+exec python3 "$ROOT/lib/$HOOK.py"

@@ -1,0 +1,16 @@
+{
+  "name": "alexweb97",
+  "owner": {
+    "name": "Alexweb97",
+    "url": "https://github.com/Alexweb97"
+  },
+  "description": "Governance and security plugins for Claude Code by Alexweb97.",
+  "plugins": [
+    {
+      "name": "ai-governance",
+      "source": "./",
+      "description": "Guardrails, secret detection and audit for Claude Code sessions.",
+      "category": "security"
+    }
+  ]
+}
