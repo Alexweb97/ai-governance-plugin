@@ -50,7 +50,8 @@ def test_manifests_are_consistent():
 
 def test_core_is_synced():
     assert (ROOT / "lib" / "CORE_VERSION").read_text().strip()
-    for f in ("common.py", "messages.py", "guard_tool.py", "guard_prompt.py", "audit.py", "pii.py", "policy.json"):
+    for f in ("common.py", "messages.py", "guard_tool.py", "sql_guard.py", "guard_prompt.py", "audit.py", "pii.py",
+              "policy.json", "requirements.txt"):
         assert (ROOT / "lib" / f).is_file()
 
 
@@ -76,6 +77,44 @@ def test_destructive_sql_denied(tmp_path):
     _, out, _ = hook("guard_tool", {"session_id": "s", "cwd": "/repo", "tool_name": "Bash",
                                     "tool_input": {"command": 'psql -c "DROP TABLE users"'}}, tmp_path)
     assert decision(out) == "deny"
+
+
+SQL_CASES = [
+    ('psql -c "DELETE FROM orders"', "deny"),
+    ('psql -c "SELECT 1; DROP TABLE orders"', "deny"),
+    ("psql <<'SQL'\nBEGIN;\nUPDATE orders SET paid = true;\nCOMMIT;\nSQL", "deny"),
+    ('psql -c "WITH x AS (SELECT * FROM customers) SELECT * FROM x"', "ask"),
+    ('psql -c "DELETE FROM orders WHERE id = 3"', None),
+    ('git commit -m "update the docs and delete files older than 3 days"', None),
+]
+
+
+@pytest.mark.parametrize("cmd,expected", SQL_CASES)
+def test_sql_is_parsed_with_bundled_sqlglot(cmd, expected, tmp_path):
+    _, out, _ = hook("guard_tool", {"tool_name": "Bash", "cwd": str(tmp_path), "tool_input": {"command": cmd}},
+                     tmp_path)
+    assert decision(out) == expected
+
+
+def test_sqlglot_is_bundled_not_installed():
+    assert (ROOT / "lib" / "_vendor" / "sqlglot" / "__init__.py").is_file()
+    assert list((ROOT / "lib" / "_vendor").glob("sqlglot-*.dist-info/licenses/LICENSE"))
+    pinned = (ROOT / "lib" / "requirements.txt").read_text()
+    assert any(f"sqlglot-{line.split('==')[1].strip()}.dist-info" == d.name
+               for line in pinned.splitlines() if line.startswith("sqlglot==")
+               for d in (ROOT / "lib" / "_vendor").iterdir())
+
+
+def test_broken_policy_fails_closed(tmp_path):
+    policy = json.loads((ROOT / "lib" / "policy.json").read_text())
+    policy["tool_guard"].pop("sensitive_paths")
+    custom = tmp_path / "policy.json"
+    custom.write_text(json.dumps(policy))
+    env = {**env_for(tmp_path), "CLAUDE_GOV_POLICY": str(custom)}
+    r = subprocess.run(["sh", str(ROOT / "bin" / "gov-hook"), "guard_tool"], capture_output=True, text=True,
+                       env=env, timeout=30, input=json.dumps({"tool_name": "Read", "cwd": str(tmp_path),
+                                                              "tool_input": {"file_path": "README.md"}}))
+    assert decision(json.loads(r.stdout)) == "deny" and "sensitive_paths" in r.stdout
 
 
 def test_git_push_asks(tmp_path):
@@ -149,5 +188,7 @@ def test_status_after_activity(tmp_path):
     hook("guard_tool", {"session_id": "s", "cwd": "/repo", "tool_name": "Read",
                         "tool_input": {"file_path": "/repo/" + ENV_FILE}}, tmp_path)
     report = run_script("skills/status/scripts/status.py", tmp_path)
-    assert "AI Governance — status" in report and "0.2.0" in report
+    version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+    assert "AI Governance — status" in report and version in report
+    assert "5 SQL rules" in report
     assert "| deny |" in report

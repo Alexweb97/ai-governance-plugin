@@ -19,7 +19,7 @@ from pathlib import Path
 
 PLUGIN_ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parents[3])
 sys.path.insert(0, str(PLUGIN_ROOT / "lib"))
-from pii import Detector, load_json, load_terms, with_terms  # noqa: E402
+from pii import Detector, c3_marker_pattern, load_json, load_terms, with_terms  # noqa: E402
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache",
              "dist", "build", ".next", ".cache", ".tox", "coverage", ".idea", ".gradle", "target", "vendor"}
@@ -63,8 +63,7 @@ def config_dir() -> Path:
 
 
 def c3_matcher(policy: dict):
-    marker = policy.get("tool_guard", {}).get("c3_marker_regex")
-    marker_re = re.compile(marker) if marker else None
+    marker_re = c3_marker_pattern(policy.get("tool_guard", {}))  # same C3 markers as the hooks
     try:
         declared = [os.path.normpath(p) for p in load_json(str(config_dir() / "c3-paths.json"), {}).get("paths", [])
                     if isinstance(p, str) and os.path.isabs(p)]

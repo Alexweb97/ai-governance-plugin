@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/claude-code-plugin-6366f1" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No dependencies">
+  <img src="https://img.shields.io/badge/install%20step-none-brightgreen" alt="No install step">
 </p>
 
 ---
@@ -54,8 +54,10 @@ governance stack for Claude Code that adds reversible pseudonymization, an admin
 | 📋 **Everything is audited** | JSONL audit trail of every decision, with types and fingerprints only — never values |
 | 🧭 **Claude knows the rules** | Skills to scan a repository, explain a refusal with a compliant alternative, and show the current status |
 
-All rules are regular expressions in a single, readable policy file. The hooks are pure Python standard library:
-no package to install, no network access, no service to run.
+All rules live in a single, readable policy file. SQL rules are declarative and evaluated on parsed statements;
+the other rules are regular expressions. The hooks need nothing but `python3`: the one third-party library they
+use, the SQL parser [sqlglot](https://github.com/tobymao/sqlglot) (pure Python, MIT), is bundled in the plugin.
+No package to install, no network access, no service to run.
 
 ## Installation
 
@@ -96,7 +98,7 @@ To try it without installing, clone this repository and run `claude --plugin-dir
 | Files | PDFs and images read directly (use `pdftotext`) | deny |
 | Shell | Recursive deletion of `/` or `~`, `curl \| sh`, raw network tools, `git push --force`, `chmod 777`, disk-level writes, encoding + network send, trace wiping | deny |
 | Shell | `git push`, `terraform apply/destroy`, `kubectl apply/delete`, `docker rm/prune`, `dbt … --target prod`, outgoing `curl`/`wget`, `scp`/`rsync`, `env`/`printenv`, `sudo` | ask |
-| SQL (Bash + MCP) | `DROP`, `TRUNCATE`, `GRANT`/`REVOKE`, `ALTER USER/ROLE`, `DELETE`/`UPDATE` without `WHERE` | deny |
+| SQL (Bash + MCP) | `DROP`, `TRUNCATE`, `GRANT`/`REVOKE`, `ALTER USER/ROLE`, `DELETE`/`UPDATE` without `WHERE` — parsed, so also in heredocs, inline code, CTEs and multi-statement lines | deny |
 | SQL (Bash + MCP) | Queries on tables holding personal data (`customers`, `employees`, `patients`…) | ask |
 | Network | Command carrying a secret / personal data | deny / ask |
 | Web | `WebFetch` to pastebins, webhook catchers, tunnels, or a URL containing personal data | deny |
@@ -105,8 +107,10 @@ To try it without installing, clone this repository and run `claude --plugin-dir
 | Prompt | Other personal data (email, phone, IBAN…) | Warning |
 | C3 | Folders named `_confidentiel`, files named `*.confidentiel.*`, declared paths, and recursive searches over their parents | deny |
 
-Command rules are anchored to command position, so `git commit -m "fix nc"` does not trigger the raw-network rule.
-If a hook crashes or the policy cannot be read, the action is **denied** (fail-closed).
+Command rules are anchored to command position, so `git commit -m "fix nc"` does not trigger the raw-network rule,
+and SQL is parsed rather than matched, so `git commit -m "update the docs"` is not mistaken for an `UPDATE`.
+If a hook crashes, or the policy cannot be read or is invalid (a protection missing, a malformed rule or regex),
+the action is **denied** (fail-closed) and the reason names the faulty entry.
 
 ## GDPR & EU AI Act
 
@@ -209,14 +213,16 @@ claude --plugin-dir .                # try it in a session
 
 The guardrail engine in `lib/` is **vendored** from the [ai-governance](https://github.com/Alexweb97/ai-governance)
 core, which is the single source of truth and has its own test suite. Do not edit `lib/` by hand: fix the core,
-then run `./scripts/sync-core.sh ../ai-governance`. The synced commit is recorded in `lib/CORE_VERSION`.
+then run `./scripts/sync-core.sh ../ai-governance`. The synced commit is recorded in `lib/CORE_VERSION`. The script also
+bundles the hooks' pinned dependencies (`lib/requirements.txt`) into `lib/_vendor`; it needs `pip` and network access.
 
 ```
 ai-governance-plugin/
 ├── .claude-plugin/        plugin.json, marketplace.json, icon
 ├── hooks/hooks.json       hook wiring (UserPromptSubmit, PreToolUse, PII_PERSON_b434d52b, SessionEnd, ConfigChange)
 ├── bin/gov-hook           launcher: plugin defaults, fail-closed if python3 is missing
-├── lib/                   vendored core: guard_tool, guard_prompt, audit, detection engine, policy.json
+├── lib/                   vendored core: guard_tool, guard_prompt, sql_guard, audit, detection engine, policy.json
+├── lib/_vendor/           bundled dependencies (sqlglot), pinned in lib/requirements.txt
 ├── skills/                scan, explain, status
 ├── scripts/sync-core.sh   re-sync lib/ from the core repository
 └── tests/                 end-to-end tests of hooks and skills

@@ -80,7 +80,7 @@ def main() -> None:
         out.append(f"- **Policy**: `{POLICY}` · fail mode: {policy.get('hooks', {}).get('fail_mode', 'closed')}")
         out.append(f"- **Guardrails**: {len(tg.get('sensitive_paths', []))} sensitive path patterns · "
                    f"{len(tg.get('bash_deny', []))} denied and {len(tg.get('bash_ask', []))} confirmed command rules · "
-                   f"{len(tg.get('sql_deny', []))} SQL rules · {len(tg.get('web_deny_domains', []))} blocked web domains")
+                   f"{len(tg.get('sql_rules', [])) + len(tg.get('sql_deny', []))} SQL rules · {len(tg.get('web_deny_domains', []))} blocked web domains")
     out.append(f"- **Client dictionary**: {n_terms} term(s) · **Declared C3 paths**: {len(c3)}")
     if proxy == "active":
         out.append("- **Pseudonymization**: ✅ active (ai-governance proxy)")

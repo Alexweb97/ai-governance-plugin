@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 
-C3_DIR = "_conf" + "identiel"  # never written literally: the C3 lock matches it in any tool input
 
 MESSAGES: dict[str, dict[str, str]] = {
     "en": {
@@ -16,6 +15,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "network_pii": "Sending personal data over the network ({types})",
         "dml_without_where": "{verb} without a WHERE clause",
         "pii_table": "Query on a table holding personal data ({table})",
+        "sql_unavailable": "SQL analyser unavailable (sqlglot not installed: run make hooks), please confirm",
         "sensitive_path_bash": "Access to a sensitive file ({path} ~ {pattern})",
         "sensitive_path": "Sensitive file ({path} ~ {pattern})",
         "media": "PDF or image read denied",
@@ -23,7 +23,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "sensitive_search": "Search in a sensitive location ({path})",
         "web_domain": "Blocked domain ({host})",
         "web_url_pii": "URL containing sensitive data ({types})",
-        "c3_denied": ("C3 content (" + C3_DIR + "): readable only when the trusted provider is active "
+        "c3_denied": ("C3 content ({marker}): readable only when the trusted provider is active "
                       "(console › Settings › AI model). Nothing was read or sent."),
         "c3_unknown": ("Recursive search too wide to verify it avoids C3 locations: target a subfolder instead "
                        "of the project. Nothing was read or sent."),
@@ -45,6 +45,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "network_pii": "Envoi réseau de données personnelles ({types})",
         "dml_without_where": "{verb} sans clause WHERE",
         "pii_table": "Requête sur une table contenant des données personnelles ({table})",
+        "sql_unavailable": "Analyseur SQL indisponible (sqlglot non installé : lancer make hooks), confirmation requise",
         "sensitive_path_bash": "Accès à un fichier sensible ({path} ~ {pattern})",
         "sensitive_path": "Fichier sensible ({path} ~ {pattern})",
         "media": "Lecture de PDF/image interdite",
@@ -52,7 +53,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "sensitive_search": "Recherche dans un emplacement sensible ({path})",
         "web_domain": "Domaine interdit ({host})",
         "web_url_pii": "URL contenant des données sensibles ({types})",
-        "c3_denied": ("Contenu C3 (" + C3_DIR + ") : lisible uniquement quand le fournisseur de confiance "
+        "c3_denied": ("Contenu C3 ({marker}) : lisible uniquement quand le fournisseur de confiance "
                       "est actif (console › Réglages › Modèle d'IA). Rien n'a été lu ni envoyé."),
         "c3_unknown": ("Recherche récursive trop large pour vérifier qu'elle ne traverse aucun emplacement C3 : "
                        "ciblez un sous-dossier du projet. Rien n'a été lu ni envoyé."),

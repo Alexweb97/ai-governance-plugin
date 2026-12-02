@@ -3,6 +3,24 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-02
+
+### Changed
+- SQL guardrails parse statements with sqlglot (bundled in `lib/_vendor`, pure Python, MIT) instead of matching
+  regular expressions. Destructive SQL is now caught in heredocs, inline code, multi-statement lines and despite
+  comments between keywords; personal-data tables are found inside CTEs and quoted identifiers. Prose such as
+  commit messages is no longer mistaken for SQL. Rules are declarative (`tool_guard.sql_rules`).
+- C3 markers are declared as folder names and file tags (`tool_guard.c3_markers`), case-insensitive, and shared
+  by the hooks and the scan skill.
+- Core synced at 4ab3923.
+
+### Added
+- The policy is validated on every load: a missing protection, a malformed rule or an invalid regex denies every
+  action (fail-closed), with the faulty entry named in the reason.
+
+### Fixed
+- `/ai-governance:status` counts the SQL rules again.
+
 ## [0.2.1] — 2026-11-26
 
 ### Fixed
