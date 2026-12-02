@@ -54,8 +54,8 @@ governance stack for Claude Code that adds reversible pseudonymization, an admin
 | 📋 **Everything is audited** | JSONL audit trail of every decision, with types and fingerprints only — never values |
 | 🧭 **Claude knows the rules** | Skills to scan a repository, explain a refusal with a compliant alternative, and show the current status |
 
-All rules live in a single, readable policy file. SQL rules are declarative and evaluated on parsed statements;
-the other rules are regular expressions. The hooks need nothing but `python3`: the one third-party library they
+All rules live in a single, readable policy file. Shell and SQL rules are declarative (command, subcommand, options;
+SQL verb, `WHERE`) and evaluated on parsed command lines and statements, not matched as text. The hooks need nothing but `python3`: the one third-party library they
 use, the SQL parser [sqlglot](https://github.com/tobymao/sqlglot) (pure Python, MIT), is bundled in the plugin.
 No package to install, no network access, no service to run.
 
@@ -107,8 +107,8 @@ To try it without installing, clone this repository and run `claude --plugin-dir
 | Prompt | Other personal data (email, phone, IBAN…) | Warning |
 | C3 | Folders named `_confidentiel`, files named `*.confidentiel.*`, declared paths, and recursive searches over their parents | deny |
 
-Command rules are anchored to command position, so `git commit -m "fix nc"` does not trigger the raw-network rule,
-and SQL is parsed rather than matched, so `git commit -m "update the docs"` is not mistaken for an `UPDATE`.
+Commands are parsed rather than matched, so `git commit -m "fix nc"` does not trigger the raw-network rule while
+`sudo -u root …` or `git -C repo push --force` are still seen; SQL is parsed too, so `git commit -m "update the docs"` is not mistaken for an `UPDATE`.
 If a hook crashes, or the policy cannot be read or is invalid (a protection missing, a malformed rule or regex),
 the action is **denied** (fail-closed) and the reason names the faulty entry.
 

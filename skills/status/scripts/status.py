@@ -66,6 +66,9 @@ def main() -> None:
     policy = read_json(POLICY, None)
     core = (ROOT / "lib" / "CORE_VERSION")
     tg = (policy or {}).get("tool_guard", {})
+    shell = tg.get("shell_rules", [])
+    deny = sum(r.get("decision", "deny") == "deny" for r in shell) + len(tg.get("bash_deny", []))
+    ask = sum(r.get("decision") == "ask" for r in shell) + len(tg.get("bash_ask", []))
     terms = read_json(CONFIG / "terms.json", {})
     n_terms = sum(len(v) for k, v in terms.items() if isinstance(v, list) and not k.startswith("_")) if isinstance(terms, dict) else 0
     c3 = read_json(CONFIG / "c3-paths.json", {}).get("paths", []) if (CONFIG / "c3-paths.json").exists() else []
@@ -79,7 +82,7 @@ def main() -> None:
     else:
         out.append(f"- **Policy**: `{POLICY}` · fail mode: {policy.get('hooks', {}).get('fail_mode', 'closed')}")
         out.append(f"- **Guardrails**: {len(tg.get('sensitive_paths', []))} sensitive path patterns · "
-                   f"{len(tg.get('bash_deny', []))} denied and {len(tg.get('bash_ask', []))} confirmed command rules · "
+                   f"{deny} denied and {ask} confirmed command rules · "
                    f"{len(tg.get('sql_rules', [])) + len(tg.get('sql_deny', []))} SQL rules · {len(tg.get('web_deny_domains', []))} blocked web domains")
     out.append(f"- **Client dictionary**: {n_terms} term(s) · **Declared C3 paths**: {len(c3)}")
     if proxy == "active":

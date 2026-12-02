@@ -3,6 +3,20 @@
 All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-02
+
+### Changed
+- Shell guardrails are declarative rules evaluated on the parsed command line (`tool_guard.shell_rules`: command,
+  subcommand, flags, arguments, options, pipes) instead of regular expressions. The parser sees through wrappers
+  (`sudo -u root`, `env`, `timeout`, `xargs`), `bash -c`, `$(…)`, `find -exec` and heredocs fed to a shell.
+- Now caught: `git -C repo push --force`, `git push origin +main`, `kubectl -n <ns> delete/exec`,
+  `docker container prune`. No longer flagged: words inside search patterns, scripts or heredocs written to a file
+  (`grep "sudo" README.md`), and `curl … | python3 -c '…'` (a data read, not a downloaded script).
+- The policy is rejected when a rule has an unknown field, since a typo would silently disable a condition.
+- SQL: subcommands (`kubectl delete`, `helm delete`), the Unix `truncate` command and commit messages
+  ("delete old logs", "grant access to bob") are no longer denied as destructive SQL.
+- Core synced at 1f79eb8.
+
 ## [0.3.0] — 2026-12-02
 
 ### Changed
